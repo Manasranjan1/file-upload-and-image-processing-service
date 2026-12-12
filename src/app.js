@@ -1,6 +1,7 @@
 import express from "express"
 import cors from "cors"
 import fileRoutes from "./modules/files/files.route.js"
+import errorHandler from "./middleware/errorHandler.js"
 const app = express()
 
 app.use(express.json())
@@ -15,5 +16,6 @@ app.get("/health", (req, res) => {
         timestamp: new Date().toISOString(),
     })
 })
+app.use(errorHandler);
 
 export default app

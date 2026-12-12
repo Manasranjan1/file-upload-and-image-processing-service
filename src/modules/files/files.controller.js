@@ -1,4 +1,5 @@
 import File from "./file.model.js"
+import asyncHandler from "../../utils/asyncHandler.js";
 
 export const createFile = async (req, res) => {
     try {
@@ -23,23 +24,15 @@ export const createFile = async (req, res) => {
     }
 }
 
-export const getAllFiles = async (req, res) => {
-    try {
-        const files = await File.find()
-        res.status(200).json({
-            success: true,
-            message: "Data fetched successfully",
-            count: files.length,
-            data: files
-        })
+export const getAllFiles = asyncHandler(async (req, res) => {
+  const files = await File.find();
 
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        })
-    }
-}
+  res.status(200).json({
+    success: true,
+    count: files.length,
+    data: files,
+  });
+});
 
 export const getFileById = async (req, res) => {
     try {
@@ -126,3 +119,4 @@ export const deleteFile = async (req, res) => {
         })
     }
 }
+
