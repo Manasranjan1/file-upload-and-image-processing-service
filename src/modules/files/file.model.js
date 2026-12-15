@@ -25,6 +25,11 @@ const fileSchema = new mongoose.Schema({
     thumbnailKey: {
         type: String,
         default: null
+    },
+    userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref:"User",
+        required:true
     }
 },
     {

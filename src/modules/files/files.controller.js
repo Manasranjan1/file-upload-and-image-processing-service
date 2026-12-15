@@ -1,122 +1,134 @@
 import File from "./file.model.js"
 import asyncHandler from "../../utils/asyncHandler.js";
 
-export const createFile = async (req, res) => {
-    try {
-        const { filename, contentType, size } = req.body;
+export const createFile = asyncHandler(async (req, res) => {
+  const { filename, contentType, size } = req.body;
 
-        const file = await File.create({
-            filename,
-            contentType,
-            size
-        })
+  const file = await File.create({
+    userId: req.user.userId,
+    filename,
+    contentType,
+    size,
+  });
 
-        res.status(201).json({
-            success: true,
-            message: "File record created successfully",
-            data: file
-        })
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        })
-    }
-}
-
-export const getAllFiles = asyncHandler(async (req, res) => {
-  const files = await File.find();
-
-  res.status(200).json({
+  res.status(201).json({
     success: true,
-    count: files.length,
-    data: files,
+    message: "File created successfully",
+    data: file,
   });
 });
 
-export const getFileById = async (req, res) => {
-    try {
-        const id = req.params.id
-        const file = await File.findById(id)
+export const getAllFiles = asyncHandler(async (req, res) => {
+  // Get query parameters
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(
+    100,
+    Math.max(1, parseInt(req.query.limit, 10) || 10)
+  );
 
-        if (!file) {
-            return res.status(404).json({
-                success: false,
-                message: "File not found"
-            })
-        }
-        res.status(200).json({
-            success: true,
-            message: "File Fetched Successfully",
-            data: file
-        })
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        })
+  // Calculate how many documents to skip
+  const skip = (page - 1) * limit;
+
+  // Fetch files and total count
+  const [files, totalFiles] = await Promise.all([
+    File.find({ userId : req.user.userId })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+
+    File.countDocuments({userId:req.user.userId}),
+  ]);
+
+  // Calculate total pages 
+  const totalPages = Math.ceil(totalFiles / limit);
+
+  res.status(200).json({
+    success: true,
+    data: files,
+    pagination: {
+      totalFiles,
+      totalPages,
+      currentPage: page,
+      limit,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1 && totalFiles > 0,
+    },
+  });
+});
+
+export const getFileById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const file = await File.findOne({
+    _id: id,
+    userId: req.user.userId,
+  });
+
+  if (!file) {
+    return res.status(404).json({
+      success: false,
+      message: "File not found",
+    });
+  }
+
+  res.status(200).json({
+    success: true,
+    data: file,
+  });
+});
+
+export const updateFileStatus = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+
+  const file = await File.findOneAndUpdate(
+    {
+      _id: id,
+      userId: req.user.userId,
+    },
+    {
+      status,
+    },
+    {
+      new: true,
+      runValidators: true,
     }
-}
+  );
 
-export const updateFileStatus = async (req, res) => {
-    try {
-        const { id } = req.params
-        const { status } = req.body
+  if (!file) {
+    return res.status(404).json({
+      success: false,
+      message: "File not found",
+    });
+  }
 
-        const file = await File.findByIdAndUpdate(
-            id,
-            { status },
-            {
-                new: true,
-                runValidators: true
-            }
-        )
+  res.status(200).json({
+    success: true,
+    message: "File status updated successfully",
+    data: file,
+  });
+});
 
-        if (!file) {
-            return res.status(404).json({
-                success: false,
-                message: "File not found"
-            })
-        }
+export const deleteFile = asyncHandler(async (req, res) => {
+  const { id } = req.params;
 
-        res.status(200).json({
-            success: true,
-            message: "File status has been updated successfully",
-            data: file
-        })
-    } catch (error) {
-        res.status(400).json({
-            success: false,
-            message: error.message
-        })
-    }
+  const file = await File.findOneAndDelete({
+    _id: id,
+    userId: req.user.userId,
+  });
 
-}
+  if (!file) {
+    return res.status(404).json({
+      success: false,
+      message: "File not found",
+    });
+  }
 
-export const deleteFile = async (req, res) => {
-    try {
-        const { id } = req.params
+  res.status(200).json({
+    success: true,
+    message: "File deleted successfully",
+  });
+});
 
-        const file = await File.findByIdAndDelete(id)
 
-        if(!file){
-            return res.status(404).json({
-                success:true,
-                message:"File not found"
-            })
-        }
-
-        res.status(200).json({
-            success:true,
-            message:"File record deleted successfully",
-            data:file
-        })
-
-    } catch (error) {
-        res.status(404).json({
-            success: true,
-            message: error.message
-        })
-    }
-}
 

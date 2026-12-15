@@ -13,17 +13,25 @@ import {
     updateFileStatusSchema
 }from "./file.validation.js"
 
+import authMiddleware from "../../middleware/auth.middleware.js"
+
 import validateObjectId from "../../middleware/validate.js"
 
 const router = express.Router();
 
-router.post("/", validate(createFileSchema), createFile)
+router.post(
+    "/", 
+    authMiddleware,
+    validate(createFileSchema), 
+    createFile
+);
 
-router.get("/", getAllFiles)
+router.get("/",authMiddleware, getAllFiles)
 
-router.get("/:id", validateObjectId, getFileById)
+router.get("/:id", authMiddleware, validateObjectId, getFileById)
 
-router.patch("/:id",validateObjectId, validate(updateFileStatusSchema),updateFileStatus)
-router.delete("/:id",validateObjectId, deleteFile);
+router.patch("/:id",authMiddleware, validateObjectId, validate(updateFileStatusSchema),updateFileStatus)
+
+router.delete("/:id",authMiddleware, validateObjectId, deleteFile);
 
 export default router
